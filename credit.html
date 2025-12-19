@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Employee Leave & Credits Dashboard (Mockup)</title>
+  <style>
+    :root{
+      --bg:#f5f7fb; --card:#ffffff; --muted:#6b7280; --accent:#2563eb; --success:#10b981; --danger:#ef4444;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0f172a}
+    .container{max-width:1200px;margin:28px auto;padding:20px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    header h1{font-size:20px;margin:0}
+    header p{color:var(--muted);margin:0;font-size:13px}
+
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+
+    /* LEFT COLUMN */
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 16px rgba(15,23,42,0.06)}
+    .profile{display:flex;gap:14px;align-items:center}
+    .avatar{width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#eef2ff,#e0f2fe);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)}
+    .meta h2{margin:0;font-size:16px}
+    .meta p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+
+    .credits{margin-top:14px}
+    .credits .balance{display:flex;justify-content:space-between;align-items:center}
+    .big-num{font-size:28px;font-weight:700}
+    .small{color:var(--muted);font-size:13px}
+    .meter{height:10px;background:#eef2ff;border-radius:999px;margin-top:8px;overflow:hidden}
+    .meter > i{display:block;height:100%;width:48%;background:linear-gradient(90deg,var(--accent),#7c3aed)}
+    .monthly-add{margin-top:12px;background:#f8fafc;padding:10px;border-radius:8px;font-size:13px}
+
+    .leave-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .lt{padding:10px;border-radius:8px;background:#fff;box-shadow:0 4px 10px rgba(2,6,23,0.04)}
+    .lt h4{margin:0;font-size:14px}
+    .lt p{margin:6px 0 0;color:var(--muted);font-size:12px}
+    .badge{display:inline-block;margin-top:8px;padding:6px 8px;border-radius:999px;font-size:12px;background:#f1f5f9}
+
+    .quick-actions{display:flex;gap:8px;margin-top:14px}
+    .btn{flex:1;padding:10px;border-radius:8px;text-align:center;font-weight:600;cursor:pointer;border:none}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-outline{background:transparent;border:1px solid #e6eefc;color:var(--accent)}
+
+    /* RIGHT COLUMN */
+    .summary-row{display:flex;gap:12px}
+    .summary{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#fbfdff);box-shadow:0 6px 16px rgba(15,23,42,0.04)}
+    .summary h3{margin:0;font-size:14px}
+    .summary p{margin:8px 0 0;color:var(--muted);font-size:13px}
+
+    /* HISTORY TABLE */
+    .history{margin-top:16px}
+    table{width:100%;border-collapse:collapse;background:transparent}
+    th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #eef2f6;font-size:13px}
+    th{color:var(--muted);font-weight:600}
+    td .type{display:inline-block;padding:6px 8px;border-radius:8px;font-weight:600}
+    .type.add{background:#f0fdf4;color:var(--success)}
+    .type.ded{background:#fff7f6;color:var(--danger)}
+    .note{color:var(--muted);font-size:12px}
+
+    /* LEGEND */
+    .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .legend-item{display:flex;gap:8px;align-items:center}
+    .sw{width:14px;height:14px;border-radius:4px}
+    .short{background:#fef3c7}
+    .long{background:#ede9fe}
+    .emerg{background:#fee2e2}
+
+    /* Responsive */
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}.container{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Employee Leave & Credits Dashboard</h1>
+        <p>Track monthly credits, apply for leave, and view detailed history of added/deducted credits.</p>
+      </div>
+      <div class="small">Employee ID: <strong>#E-1932</strong></div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <aside class="card">
+        <div class="profile">
+          <div class="avatar">KR</div>
+          <div class="meta">
+            <h2>Kushagra Rana</h2>
+            <p>Full Stack Engineer — Product Team</p>
+          </div>
+        </div>
+
+        <div class="credits">
+          <div class="balance">
+            <div>
+              <div class="big-num">12.5 <span style="font-size:14px;font-weight:600;color:var(--muted)">credits</span></div>
+              <div class="small">Available leave credits</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small">Monthly accrual</div>
+              <div style="font-weight:700">+2.5</div>
+            </div>
+          </div>
+
+          <div class="meter"><i></i></div>
+
+          <div class="monthly-add">Next credit allocation: <strong>1 Nov 2025</strong> — <span class="note">+2.5 credits</span></div>
+
+          <div class="leave-types">
+            <div class="lt">
+              <h4>Short Leave</h4>
+              <p>Up to 4 hours. Deducted as 0.5 credits.</p>
+              <div class="badge">Typical use: doctor appointment, urgent errand</div>
+            </div>
+            <div class="lt">
+              <h4>Long Leave</h4>
+              <p>Half-day or full-day. 1 day = 1 credit.</p>
+              <div class="badge">Planned leave, vacation</div>
+            </div>
+            <div class="lt">
+              <h4>Emergency Leave</h4>
+              <p>Unplanned. Manager approval required. Variable deduction.</p>
+              <div class="badge">Family emergency, critical situations</div>
+            </div>
+            <div class="lt">
+              <h4>Comp Off / Credits</h4>
+              <p>Overtime or special credits added by HR.</p>
+              <div class="badge">Use before expiry (12 months)</div>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <button class="btn btn-primary">Apply for Leave</button>
+            <button class="btn btn-outline">Request Emergency</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT -->
+      <main>
+        <div class="summary-row">
+          <div class="summary">
+            <h3>Current Month Summary</h3>
+            <p>Credits added this month: <strong>+2.5</strong></p>
+            <p>Credits used this month: <strong>1.0</strong></p>
+            <p>Remaining: <strong>13.0</strong></p>
+          </div>
+          <div class="summary">
+            <h3>Upcoming Leaves</h3>
+            <p>No upcoming approved leaves.</p>
+            <p class="note">Use the Apply button to submit a leave request. Short leaves auto-deduct on approval.</p>
+          </div>
+        </div>
+
+        <section class="history card" style="margin-top:14px;padding:0;overflow:hidden">
+          <div style="padding:14px;border-bottom:1px solid #eef2f6;background:linear-gradient(90deg,#ffffff,#fbfdff)">
+            <h3 style="margin:0;font-size:15px">Credits Activity History</h3>
+            <p class="note" style="margin:6px 0 0">Shows all additions and deductions with reasons and resulting balance.</p>
+          </div>
+
+          <div style="padding:12px">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Activity</th><th>Change</th><th>Reason</th><th>Balance</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>2025-10-28</td><td><span class="type add">Credit Added</span></td><td>+2.5</td><td>Monthly accrual</td><td>13.0</td></tr>
+                <tr><td>2025-10-14</td><td><span class="type ded">Short Leave</span></td><td>-0.5</td><td>Doctor appointment</td><td>10.5</td></tr>
+                <tr><td>2025-10-05</td><td><span class="type ded">Long Leave</span></td><td>-1.0</td><td>Personal day</td><td>11.0</td></tr>
+                <tr><td>2025-09-30</td><td><span class="type add">Overtime Credit</span></td><td>+1.0</td><td>Project milestone bonus</td><td>12.0</td></tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+              <div class="legend">
+                <div class="legend-item"><span class="sw short"></span><div class="note">Short Leave</div></div>
+                <div class="legend-item"><span class="sw long"></span><div class="note">Long Leave</div></div>
+                <div class="legend-item"><span class="sw emerg"></span><div class="note">Emergency Leave</div></div>
+              </div>
+              <div class="note">Export history • Print</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DETAILED LOG / FILTERS -->
+        <div class="card" style="margin-top:12px">
+          <h3 style="margin:0 0 8px">Filters & Detailed Log</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input placeholder="Search by reason or date" style="flex:1;padding:10px;border-radius:8px;border:1px solid #eef2f6">
+            <select style="padding:10px;border-radius:8px;border:1px solid #eef2f6">
+              <option>All</option>
+              <option>Credit Added</option>
+              <option>Short Leave</option>
+              <option>Long Leave</option>
+              <option>Emergency</option>
+            </select>
+            <button class="btn btn-outline">Apply</button>
+          </div>
+
+          <p class="note" style="margin-top:10px">Note: Credits are reduced immediately when a leave is approved. Monthly credits are added on the last day of each month.</p>
+        </div>
+
+      </main>
+    </div>
+  </div>
+</body>
+</html>

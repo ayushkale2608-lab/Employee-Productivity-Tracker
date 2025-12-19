@@ -1,0 +1,293 @@
+  
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary & Payslips</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #2563EB;
+            --light-blue: #EFF6FF;
+            --border-color: #E5E7EB;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --bg-color: #F9FAFB;
+            --white: #FFFFFF;
+            --success-color: #059669;
+            --danger-color: #DC2626;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 40px;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            font-size: 30px;
+            font-weight: 700;
+        }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background-color: var(--white);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .stat-card {
+            text-align: left;
+            padding: 20px;
+        }
+        
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        .stat-card .label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .button {
+            background-color: var(--light-blue);
+            color: var(--primary-blue);
+            border: 1px solid var(--primary-blue);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 14px;
+        }
+        .button:hover {
+            background-color: #DBEAFE;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            text-align: left;
+            padding: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        th {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: #F9FAFB;
+        }
+        
+        .amount {
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .total-row {
+            background-color: #F9FAFB;
+            font-weight: 700;
+        }
+        
+        .payslip-history-list {
+            list-style: none;
+            padding: 0;
+        }
+        .payslip-history-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .payslip-history-list li:last-child {
+            border-bottom: none;
+        }
+        .payslip-info {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <header class="page-header">
+            <h1>Salary Details</h1>
+        </header>
+
+        <div class="grid-container">
+            <div class="card stat-card">
+                <div class="value" id="net-pay" style="color: var(--primary-blue);">₹ --</div>
+                <div class="label">Net Pay (October 2025)</div>
+            </div>
+            <div class="card stat-card">
+                <div class="value" id="gross-earnings" style="color: var(--success-color);">₹ --</div>
+                <div class="label">Gross Earnings</div>
+            </div>
+            <div class="card stat-card">
+                <div class="value" id="total-deductions" style="color: var(--danger-color);">₹ --</div>
+                <div class="label">Total Deductions</div>
+            </div>
+        </div>
+
+        <div class="grid-container" style="grid-template-columns: 2fr 1fr; align-items: start;">
+            <div class="card" style="grid-column: 1 / 2;">
+                <h3 class="card-title">Salary Breakdown for October 2025</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <div>
+                        <h4 style="margin-bottom: 10px;">Earnings</h4>
+                        <table id="earnings-table">
+                            <thead>
+                                <tr>
+                                    <th>Component</th>
+                                    <th style="text-align: right;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 10px;">Deductions</h4>
+                        <table id="deductions-table">
+                            <thead>
+                                <tr>
+                                    <th>Component</th>
+                                    <th style="text-align: right;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="grid-column: 2 / 3;">
+                <h3 class="card-title">Payslip History</h3>
+                <ul class="payslip-history-list" id="payslip-history-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SIMULATED DATABASE ---
+        const db = {
+            salary: {
+                earnings: [
+                    { component: "Basic Salary", amount: 50000 },
+                    { component: "House Rent Allowance (HRA)", amount: 20000 },
+                    { component: "Special Allowance", amount: 10000 },
+                ],
+                deductions: [
+                    { component: "Provident Fund (PF)", amount: 1800 },
+                    { component: "Professional Tax", amount: 200 },
+                    { component: "Income Tax (TDS)", amount: 3500 },
+                ]
+            },
+            payslipHistory: [
+                { month: "October 2025", file: "#" },
+                { month: "September 2025", file: "#" },
+                { month: "August 2025", file: "#" },
+                { month: "July 2025", file: "#" },
+            ]
+        };
+
+        // --- FORMATTER ---
+        const currencyFormatter = new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0,
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- RENDER DYNAMIC CONTENT ---
+            
+            // 1. Calculate and Render Totals
+            const grossEarnings = db.salary.earnings.reduce((sum, item) => sum + item.amount, 0);
+            const totalDeductions = db.salary.deductions.reduce((sum, item) => sum + item.amount, 0);
+            const netPay = grossEarnings - totalDeductions;
+
+            document.getElementById('net-pay').textContent = currencyFormatter.format(netPay);
+            document.getElementById('gross-earnings').textContent = currencyFormatter.format(grossEarnings);
+            document.getElementById('total-deductions').textContent = currencyFormatter.format(totalDeductions);
+
+            // 2. Render Earnings Table
+            const earningsTable = document.getElementById('earnings-table').querySelector('tbody');
+            earningsTable.innerHTML = db.salary.earnings.map(item => `
+                <tr>
+                    <td>${item.component}</td>
+                    <td class="amount">${currencyFormatter.format(item.amount)}</td>
+                </tr>
+            `).join('') + `
+                <tr class="total-row">
+                    <td>Total Earnings</td>
+                    <td class="amount">${currencyFormatter.format(grossEarnings)}</td>
+                </tr>`;
+
+            // 3. Render Deductions Table
+            const deductionsTable = document.getElementById('deductions-table').querySelector('tbody');
+            deductionsTable.innerHTML = db.salary.deductions.map(item => `
+                <tr>
+                    <td>${item.component}</td>
+                    <td class="amount">${currencyFormatter.format(item.amount)}</td>
+                </tr>
+            `).join('') + `
+                <tr class="total-row">
+                    <td>Total Deductions</td>
+                    <td class="amount">${currencyFormatter.format(totalDeductions)}</td>
+                </tr>`;
+            
+            // 4. Render Payslip History
+            const payslipHistoryList = document.getElementById('payslip-history-list');
+            payslipHistoryList.innerHTML = db.payslipHistory.map(p => `
+                <li>
+                    <span class="payslip-info"><i class="fa-regular fa-file-lines" style="margin-right: 8px;"></i> ${p.month}</span>
+                    <button class="button" onclick="alert('Downloading payslip for ${p.month}...')">
+                        <i class="fa-solid fa-download"></i> Download
+                    </button>
+                </li>
+            `).join('');
+        });
+    </script>
+</body>
+</html>
+```

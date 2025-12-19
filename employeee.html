@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Employee Portal — Full (Front-end)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* KEEP YOUR ORIGINAL STYLES BUT ADJUSTED FOR FUNCTIONALITY */
+  * { box-sizing: border-box; margin:0; padding:0; font-family:"Poppins",sans-serif; }
+  body { display:flex; height:100vh; background:#f5f7fa; overflow:hidden; }
+  /* Sidebar */
+  .sidebar { width:250px; background:#1f3b57; color:#fff; display:flex; flex-direction:column; justify-content:space-between; }
+  .sidebar-header { text-align:center; padding:20px; font-size:20px; font-weight:bold; background:#223e5f; }
+  .nav { display:flex; flex-direction:column; padding:20px; gap:6px; }
+  .nav button { background:none; border:none; color:#fff; text-align:left; font-size:16px; padding:10px; border-radius:6px; cursor:pointer; transition:background 0.2s; }
+  .nav button:hover, .nav button.active { background:#365f85; }
+  .sidebar-footer { padding:12px; font-size:13px; color:#cfe3ff; }
+  /* Topbar */
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .topbar { background:#223e5f; color:#fff; display:flex; justify-content:space-between; align-items:center; padding:15px 25px; gap:12px; }
+  .profile-img { width:40px; height:40px; border-radius:50%; object-fit:cover; cursor:pointer; }
+  .greeting { font-size:16px; color:#fff; margin-left:12px; }
+  .top-left { display:flex; align-items:center; gap:12px; }
+  /* Content */
+  .content { flex:1; padding:30px; overflow:auto; }
+  h2 { margin-bottom:20px; color:#223e5f; }
+  .dashboard-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; margin-bottom:30px; }
+  .card { background:#fff; padding:20px; border-radius:10px; box-shadow:0 3px 6px rgba(0,0,0,0.08); text-align:center; }
+  .card h3 { color:#223e5f; font-size:18px; margin-bottom:10px; }
+  .card p { font-size:22px; font-weight:700; color:#1f3b57; }
+  .chart-container { background:#fff; padding:25px; border-radius:10px; box-shadow:0 3px 6px rgba(0,0,0,0.08); margin-bottom:30px; }
+  canvas { width:100%; height:300px; }
+  /* Manager grid */
+  .manager-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; }
+  .manager-card { background:#fff; padding:15px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.08); display:flex; align-items:center; gap:15px; }
+  .manager-card img { width:60px; height:60px; border-radius:50%; }
+  .manager-info h3 { font-size:18px; margin-bottom:4px; color:#223e5f; }
+  .manager-info p { color:#666; font-size:14px; }
+  .options { margin-top:20px; display:flex; flex-direction:column; gap:10px; }
+  .options button { padding:10px 15px; font-size:15px; border:none; border-radius:6px; cursor:pointer; color:#fff; background:#365f85; text-align:left; width:220px; }
+  .options button:hover { background:#274d6a; }
+  /* Table & controls */
+  .panel { background:#fff; padding:14px; border-radius:10px; box-shadow:0 3px 10px rgba(0,0,0,0.06); margin-bottom:12px; }
+  .controls { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  input[type="text"], select, input[type="number"], input[type="date"] { padding:10px; border-radius:6px; border:1px solid #e3e8ef; font-size:14px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { padding:12px 14px; border-bottom:1px solid #eef3f8; text-align:left; font-size:14px; }
+  th { background:#365f85; color:#fff; }
+  tr:hover td { background:#fbfdff; }
+  .btn { padding:8px 12px; border-radius:8px; border:none; cursor:pointer; color:#fff; }
+  .btn-primary { background:#365f85; }
+  .btn-ghost { background:transparent; border:1px solid #e3e8ef; color:#223e5f; }
+  .btn-danger { background:#b93d3d; }
+  /* modal */
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(10,20,30,0.45); z-index:1000; }
+  .modal-card { background:#fff; padding:18px; border-radius:10px; width:520px; max-width:95%; box-shadow:0 10px 30px rgba(5,12,20,0.3); }
+  .form-row { display:flex; gap:8px; margin-top:8px; }
+  .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+  .small { font-size:13px; color:#6e7b89; }
+  /* responsive */
+  @media (max-width:1000px) { .content{padding:18px} .sidebar{width:70px} .nav button{font-size:12px;padding:8px} .manager-info h3{font-size:16px} }
+</style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="sidebar-header">Employee Portal</div>
+    <div class="nav">
+      <button class="active" data-page="dashboard">Dashboard</button>
+      <button data-page="managers">Managers</button>
+      <button data-page="employees">Employees</button>
+      <button data-page="leaves">Leaves</button>
+      <button data-page="reports">Reports</button>
+      <button data-page="profile">Profile</button>
+    </div>
+    <div class="sidebar-footer">Status: Online • Demo</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <h3 id="page-title">Dashboard</h3>
+        <div class="greeting small" id="greeting">Welcome</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn btn-ghost" id="toggleTheme">Toggle Theme</button>
+        <img id="profileAvatarTop" src="https://randomuser.me/api/portraits/men/10.jpg" class="profile-img" alt="Profile">
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="content" id="dashboard" style="display:block;">
+      <h2>Company Performance Overview</h2>
+
+      <div class="dashboard-cards">
+        <div class="card"><h3>Total Revenue</h3><p id="k_revenue">$5.2M</p></div>
+        <div class="card"><h3>Quarterly Growth</h3><p id="k_growth">+12%</p></div>
+        <div class="card"><h3>Active Employees</h3><p id="k_employees">286</p></div>
+        <div class="card"><h3>Net Profit</h3><p id="k_net">$1.4M</p></div>
+      </div>
+
+      <div class="chart-container panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Stock Holdings & Growth Trend</h3>
+          <div>
+            <button class="btn btn-primary" id="refreshStock">Refresh</button>
+          </div>
+        </div>
+        <canvas id="stockChart"></canvas>
+      </div>
+
+      <div class="chart-container panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Employee Productivity (by Department)</h3>
+          <div>
+            <button class="btn btn-primary" id="refreshProd">Refresh</button>
+          </div>
+        </div>
+        <canvas id="productivityChart"></canvas>
+      </div>
+    </div>
+
+    <!-- MANAGERS -->
+    <div class="content" id="managers" style="display:none;">
+      <h2>Managers</h2>
+
+      <div class="panel">
+        <div class="controls">
+          <input type="text" id="mgrSearch" placeholder="Search manager by name or dept..." style="flex:1">
+          <button class="btn btn-primary" id="contactMgr">Contact Manager</button>
+        </div>
+
+        <div class="manager-grid" id="managerGrid"></div>
+      </div>
+
+      <div class="options">
+        <button id="viewTeamBtn">View My Team</button>
+        <button id="viewManagerLeaves">View Manager Leave Policy</button>
+        <button id="request1on1">Request 1:1</button>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES -->
+    <div class="content" id="employees" style="display:none;">
+      <h2>Employees</h2>
+      <div class="panel">
+        <div class="controls">
+          <input type="text" id="empSearch" placeholder="Search employees by name, role..." style="flex:1">
+          <select id="empDeptFilter"><option value="">All Departments</option></select>
+          <button class="btn btn-primary" id="exportEmployees">Export CSV</button>
+        </div>
+
+        <table>
+          <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Performance</th><th>Manager</th><th>Actions</th></tr></thead>
+          <tbody id="employeeTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LEAVES -->
+    <div class="content" id="leaves" style="display:none;">
+      <h2>Leaves</h2>
+      <div class="panel">
+        <div class="controls">
+          <button class="btn btn-primary" id="btnApplyLeave">Apply for Leave</button>
+          <select id="leaveFilter"><option value="">All</option><option>Pending</option><option>Approved</option><option>Rejected</option></select>
+          <input type="text" id="leaveSearch" placeholder="Search by employee or reason..." style="flex:1">
+        </div>
+
+        <table>
+          <thead><tr><th>Employee</th><th>From</th><th>To</th><th>Reason</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="leaveTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="content" id="reports" style="display:none;">
+      <h2>Reports</h2>
+      <div class="panel">
+        <div class="controls">
+          <button class="btn btn-primary" id="dlEmpCSV">Download Employee CSV</button>
+          <button class="btn btn-ghost" id="printReport">Print / Save as PDF</button>
+        </div>
+
+        <div class="small">Weekly Summary</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
+          <div class="card"><h3 id="repAvg">0%</h3><p class="small">Avg Productivity</p></div>
+          <div class="card"><h3 id="repHours">0</h3><p class="small">Total Hours</p></div>
+          <div class="card"><h3 id="repLeaves">0</h3><p class="small">Open Leaves</p></div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h4>Recent Activity</h4>
+          <div id="activityList" class="small"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="content" id="profile" style="display:none;">
+      <h2>Profile</h2>
+      <div class="panel" style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:160px"><img id="profileImg" src="https://randomuser.me/api/portraits/men/10.jpg" style="width:100%;border-radius:8px"></div>
+        <div style="flex:1">
+          <div style="display:flex;gap:8px">
+            <div style="flex:1"><label class="small">Name</label><input id="profileName" /></div>
+            <div style="flex:1"><label class="small">Email</label><input id="profileEmail" /></div>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <div style="flex:1"><label class="small">Role</label><input id="profileRole" /></div>
+            <div style="flex:1"><label class="small">Avatar URL</label><input id="profileAvatar" /></div>
+          </div>
+          <div style="margin-top:12px" class="actions">
+            <button class="btn btn-primary" id="saveProfile">Save</button>
+            <button class="btn btn-ghost" id="resetProfile">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal" id="modalLeave">
+    <div class="modal-card">
+      <h3 id="modalLeaveTitle">Apply for Leave</h3>
+      <div class="form-row"><input id="leaveEmpName" placeholder="Employee name"></div>
+      <div class="form-row"><input id="leaveFrom" type="date"><input id="leaveTo" type="date"></div>
+      <div class="form-row"><input id="leaveReason" placeholder="Reason"></div>
+      <div class="actions"><button class="btn btn-primary" id="saveLeave">Submit</button><button class="btn btn-ghost" onclick="closeModal('modalLeave')">Cancel</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalViewEmployee">
+    <div class="modal-card">
+      <h3 id="viewEmpTitle">Employee</h3>
+      <div id="viewEmpBody" class="small" style="margin-top:10px"></div>
+      <div class="actions"><button class="btn btn-ghost" onclick="closeModal('modalViewEmployee')">Close</button></div>
+    </div>
+  </div>
+
+<script>
+/* ===========================
+   Storage keys & seed data
+   =========================== */
+const KEYS = {
+  profile: 'emp_portal_profile_v1',
+  employees: 'emp_portal_employees_v1',
+  managers: 'emp_portal_managers_v1',
+  leaves: 'emp_portal_leaves_v1',
+  history: 'emp_portal_history_v1',
+  activity: 'emp_portal_activity_v1',
+  theme: 'emp_portal_theme_v1'
+};
+
+function uid(){ return 'id_' + Math.random().toString(36).slice(2,9); }
+function nowISO(){ return new Date().toISOString(); }
+function save(key, v){ localStorage.setItem(key, JSON.stringify(v)); }
+function load(key, fallback){ try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : fallback; } catch(e){ return fallback; } }
+
+/* seed managers (simple) */
+const seedManagers = [
+  { id: uid(), name: 'Michael Smith', email: 'michael.s@company.com', dept: 'Sales', phone: '+1-555-0101' },
+  { id: uid(), name: 'Emily Johnson', email: 'emily.j@company.com', dept: 'Finance', phone: '+1-555-0102' },
+  { id: uid(), name: 'David Brown', email: 'david.b@company.com', dept: 'Engineering', phone: '+1-555-0103' }
+];
+
+/* seed employees */
+const seedEmployees = [
+  { id: uid(), name: 'You (Demo)', email:'you@company.com', role:'Product Designer', dept:'Design', performance:88, managerId:null, status:'Active' },
+  { id: uid(), name: 'John Doe', email:'john.d@company.com', role:'Sales Exec', dept:'Sales', performance:82, managerId:null, status:'Active' },
+  { id: uid(), name: 'Lisa Ray', email:'lisa.r@company.com', role:'Marketing', dept:'Marketing', performance:75, managerId:null, status:'Active' },
+  { id: uid(), name: 'Mark Evans', email:'mark.e@company.com', role:'Developer', dept:'Engineering', performance:92, managerId:null, status:'Active' },
+  { id: uid(), name: 'Jane Foster', email:'jane.f@company.com', role:'HR Manager', dept:'HR', performance:85, managerId:null, status:'Active' }
+];
+
+/* seed leaves */
+const seedLeaves = [
+  { id: uid(), empId: null, empName: 'John Doe', from:'2025-10-10', to:'2025-10-12', reason:'Vacation', requested: nowISO(), status:'Approved' },
+  { id: uid(), empId: null, empName: 'Lisa Ray', from:'2025-10-15', to:'2025-10-15', reason:'Personal', requested: nowISO(), status:'Pending' }
+];
+
+/* history (14 days) */
+function seedHistory(){
+  const arr = []; const today = new Date();
+  for(let i=13;i>=0;i--){ const d = new Date(today.getTime() - i*86400000); arr.push({ date: d.toISOString().slice(0,10), avg: 70 + Math.round(Math.random()*25), hours: 20 + Math.round(Math.random()*40) }); }
+  return arr;
+}
+
+/* init/load data */
+let managers = load(KEYS.managers, null);
+if(!managers){ managers = seedManagers; save(KEYS.managers, managers); }
+
+let employees = load(KEYS.employees, null);
+if(!employees){ employees = seedEmployees; /* assign first employee to first manager as example */ employees.forEach((e,i)=> e.managerId = managers[i % managers.length].id ); save(KEYS.employees, employees); }
+
+let leaves = load(KEYS.leaves, null); if(!leaves){ leaves = seedLeaves; save(KEYS.leaves, leaves); }
+
+let history = load(KEYS.history, null); if(!history){ history = seedHistory(); save(KEYS.history, history); }
+
+let activity = load(KEYS.activity, null); if(!activity){ activity = [{id:uid(), text:'Portal initialized', at:nowISO()}]; save(KEYS.activity, activity); }
+
+let profile = load(KEYS.profile, null);
+if(!profile){ profile = { name: 'You (Demo)', email: 'you@company.com', role: 'Product Designer', avatar: 'https://randomuser.me/api/portraits/women/68.jpg' }; save(KEYS.profile, profile); }
+
+/* theme */
+let theme = load(KEYS.theme, 'light');
+if(theme === 'dark'){ document.body.classList.add('dark'); }
+
+/* ===========================
+   UI Navigation & helpers
+   =========================== */
+const navBtns = document.querySelectorAll('.nav button');
+navBtns.forEach(btn => btn.addEventListener('click', (e) => {
+  navBtns.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const page = btn.dataset.page;
+  showPage(page);
+}));
+
+function showPage(page){
+  document.querySelectorAll('.content').forEach(div => div.style.display = 'none');
+  const el = document.getElementById(page);
+  if(el) el.style.display = 'block';
+  document.getElementById('page-title').innerText = page.charAt(0).toUpperCase() + page.slice(1);
+  updateGreeting();
+  // refresh page-specific content
+  if(page === 'dashboard') { renderDashboard(); }
+  if(page === 'managers') { renderManagers(); }
+  if(page === 'employees') { renderEmployeesTable(); }
+  if(page === 'leaves') { renderLeavesTable(); }
+  if(page === 'reports') { renderReports(); }
+  if(page === 'profile') { loadProfileForm(); }
+}
+
+/* greeting + profile top */
+function updateGreeting(){
+  const firstName = (profile.name || 'User').split(' ')[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
+  document.getElementById('greeting').innerText = `${greeting}, ${firstName}`;
+  document.getElementById('profileAvatarTop').src = profile.avatar || document.getElementById('profileAvatarTop').src;
+}
+
+/* toggle theme */
+document.getElementById('toggleTheme').addEventListener('click', ()=>{
+  document.body.classList.toggle('dark');
+  theme = document.body.classList.contains('dark') ? 'dark' : 'light';
+  save(KEYS.theme, theme);
+});
+
+/* modal helpers */
+function openModal(id){ document.getElementById(id).style.display = 'flex'; }
+function closeModal(id){ document.getElementById(id).style.display = 'none'; }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if(e.target === m) m.style.display = 'none'; }));
+
+/* ===========================
+   Dashboard: charts + KPIs
+   =========================== */
+let stockChart = null;
+let prodChart = null;
+
+function renderDashboard(){
+  // KPIs
+  const totalEmployees = employees.length;
+  document.getElementById('k_employees').innerText = totalEmployees;
+  // Small dynamic revenue/profit simulation
+  const revenue = 5200000 + Math.round(Math.random()*300000);
+  const profit = 1400000 + Math.round(Math.random()*200000);
+  document.getElementById('k_revenue').innerText = `$${(revenue).toLocaleString()}`;
+  document.getElementById('k_net').innerText = `$${(profit).toLocaleString()}`;
+  document.getElementById('k_growth').innerText = `+${12 + Math.round(Math.random()*6)}%`;
+
+  // stock chart
+  const labels = ['Jan','Feb','Mar','Apr','May','Jun','Jul'];
+  const data = labels.map((_,i) => 120 + i*15 + Math.round(Math.random()*20));
+  if(stockChart) stockChart.destroy();
+  stockChart = new Chart(document.getElementById('stockChart'), {
+    type: 'line',
+    data: { labels, datasets:[{ label:'Stock Value ($)', data, borderColor:'#365f85', backgroundColor:'rgba(54,95,133,0.08)', fill:true, tension:0.4 }]},
+    options: { responsive:true, scales:{ y:{ beginAtZero:false } } }
+  });
+
+  // productivity chart (group by dept)
+  const deptMap = {};
+  employees.forEach(e => { if(!e.dept) e.dept = 'General'; deptMap[e.dept] = deptMap[e.dept] || []; deptMap[e.dept].push(e.performance || 0); });
+  const dlabels = Object.keys(deptMap);
+  const ddata = dlabels.map(l => Math.round(deptMap[l].reduce((a,b)=>a+b,0) / (deptMap[l].length || 1)));
+  if(prodChart) prodChart.destroy();
+  prodChart = new Chart(document.getElementById('productivityChart'), {
+    type: 'bar',
+    data: { labels: dlabels, datasets:[{ label:'Productivity (%)', data: ddata, backgroundColor:'#365f85' }]},
+    options: { responsive:true, scales:{ y:{ beginAtZero:true, max:100 } } }
+  });
+}
+
+document.getElementById('refreshStock').addEventListener('click', ()=>{ renderDashboard(); pushActivity('Stock & KPI refreshed'); });
+document.getElementById('refreshProd').addEventListener('click', ()=>{ renderDashboard(); pushActivity('Productivity refreshed'); });
+
+/* ===========================
+   Managers page
+   =========================== */
+function renderManagers(){
+  const grid = document.getElementById('managerGrid');
+  const q = document.getElementById('mgrSearch').value.trim().toLowerCase();
+  const list = managers.filter(m => !q || m.name.toLowerCase().includes(q) || m.dept.toLowerCase().includes(q));
+  grid.innerHTML = list.map(m => `
+    <div class="manager-card">
+      <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&background=365f85&color=fff" alt="${m.name}">
+      <div class="manager-info">
+        <h3>${m.name}</h3>
+        <p>${m.dept} • ${m.email}</p>
+        <p class="small">Phone: ${m.phone || '—'}</p>
+        <div style="margin-top:8px"><button class="btn btn-ghost" onclick="contactManager('${m.id}')">Contact</button></div>
+      </div>
+    </div>
+  `).join('');
+}
+document.getElementById('mgrSearch').addEventListener('input', renderManagers);
+function contactManager(id){
+  const m = managers.find(x => x.id === id);
+  if(!m) return alert('Manager not found');
+  const msg = `Contacting ${m.name}\nEmail: ${m.email}\nPhone: ${m.phone || '—'}`;
+  alert(msg);
+  pushActivity(`Contacted manager ${m.name}`);
+}
+document.getElementById('viewTeamBtn').addEventListener('click', ()=>{ showPage('employees'); const firstManager = managers[0]; if(firstManager){ document.getElementById('empDeptFilter').value = firstManager.dept; renderEmployeesTable(); } });
+document.getElementById('viewManagerLeaves').addEventListener('click', ()=> alert('Manager leave policy: notify 2 weeks in advance (demo)'));
+document.getElementById('request1on1').addEventListener('click', ()=> { alert('1:1 requested. Your manager will receive an email (demo).'); pushActivity('Requested 1:1 with manager'); });
+
+/* ===========================
+   Employees page (table, search, filter, export)
+   =========================== */
+function populateDeptFilter(){
+  const set = new Set(employees.map(e => e.dept).filter(Boolean).concat(managers.map(m=>m.dept)));
+  const sel = document.getElementById('empDeptFilter');
+  sel.innerHTML = '<option value="">All Departments</option>';
+  Array.from(set).sort().forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; sel.appendChild(o); });
+}
+populateDeptFilter();
+
+function renderEmployeesTable(){
+  const tbody = document.getElementById('employeeTable');
+  const q = document.getElementById('empSearch').value.trim().toLowerCase();
+  const dept = document.getElementById('empDeptFilter').value;
+  let list = employees.slice();
+  if(dept) list = list.filter(e => e.dept === dept);
+  if(q) list = list.filter(e => (e.name||'').toLowerCase().includes(q) || (e.role||'').toLowerCase().includes(q) || (e.email||'').toLowerCase().includes(q));
+  tbody.innerHTML = list.map(e => {
+    const mgr = managers.find(m => m.id === e.managerId) || {};
+    return `<tr>
+      <td>${e.name}<div class="small">${e.email || ''}</div></td>
+      <td contenteditable="false">${e.role || ''}</td>
+      <td>${e.dept || ''}</td>
+      <td>${e.performance || 0}%</td>
+      <td>${mgr.name || '—'}</td>
+      <td>
+        <button class="btn btn-ghost" onclick="viewEmployee('${e.id}')">View</button>
+        <button class="btn btn-primary" onclick="editEmployeeInline(this, '${e.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteEmployee('${e.id}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('k_employees').innerText = employees.length;
+}
+document.getElementById('empSearch').addEventListener('input', renderEmployeesTable);
+document.getElementById('empDeptFilter').addEventListener('change', renderEmployeesTable);
+
+/* export employees CSV */
+document.getElementById('exportEmployees').addEventListener('click', ()=>{
+  const cols = ['id','name','email','role','dept','performance','managerId','status'];
+  const csv = [cols.join(',')].concat(employees.map(e => cols.map(c => escapeCSV(String(e[c]||''))).join(','))).join('\n');
+  downloadBlob(csv, 'employees.csv', 'text/csv');
+  pushActivity('Exported employees CSV');
+});
+
+/* view employee details */
+function viewEmployee(id){
+  const e = employees.find(x=>x.id===id);
+  if(!e) return alert('Employee not found');
+  const mgr = managers.find(m=>m.id===e.managerId) || {};
+  const html = `<strong>${e.name}</strong><div class="small">Email: ${e.email}</div><div class="small">Role: ${e.role}</div><div class="small">Department: ${e.dept}</div><div class="small">Manager: ${mgr.name || '—'}</div><div class="small">Performance: ${e.performance}%</div>`;
+  document.getElementById('viewEmpBody').innerHTML = html;
+  openModal('modalViewEmployee');
+}
+
+/* inline edit (simple) */
+function editEmployeeInline(btn, id){
+  // open small prompt to edit role or performance
+  const e = employees.find(x=>x.id===id); if(!e) return;
+  const newRole = prompt('Edit role', e.role) || e.role;
+  const newPerf = parseInt(prompt('Edit performance (0-100)', e.performance || 0) || e.performance);
+  e.role = newRole; e.performance = Math.max(0, Math.min(100, newPerf || 0));
+  save(KEYS.employees, employees);
+  renderEmployeesTable();
+  pushActivity(`Edited ${e.name} (role/perf)`);
+}
+
+/* delete employee */
+function deleteEmployee(id){
+  if(!confirm('Delete employee?')) return;
+  employees = employees.filter(e => e.id !== id);
+  save(KEYS.employees, employees);
+  renderEmployeesTable();
+  pushActivity('Deleted an employee');
+}
+
+/* ===========================
+   Leaves (apply, view, cancel)
+   =========================== */
+function renderLeavesTable(){
+  const tbody = document.getElementById('leaveTable');
+  const q = document.getElementById('leaveSearch').value.trim().toLowerCase();
+  const filter = document.getElementById('leaveFilter').value;
+  let list = leaves.slice();
+  if(filter) list = list.filter(l => l.status === filter);
+  if(q) list = list.filter(l => (l.empName||'').toLowerCase().includes(q) || (l.reason||'').toLowerCase().includes(q));
+  tbody.innerHTML = list.map(l => {
+    const badge = l.status === 'Pending' ? 'Pending' : l.status === 'Approved' ? 'Approved' : 'Rejected';
+    const action = l.status === 'Pending' ? `<button class="btn btn-ghost" onclick="cancelLeave('${l.id}')">Cancel</button>` : `<button class="btn btn-ghost" onclick="reopenLeave('${l.id}')">Reopen</button>`;
+    return `<tr>
+      <td>${l.empName}</td>
+      <td>${l.from}</td>
+      <td>${l.to}</td>
+      <td>${l.reason}</td>
+      <td>${new Date(l.requested).toLocaleString()}</td>
+      <td>${badge}</td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('');
+}
+document.getElementById('leaveSearch').addEventListener('input', renderLeavesTable);
+document.getElementById('leaveFilter').addEventListener('change', renderLeavesTable);
+
+/* apply leave modal */
+document.getElementById('btnApplyLeave').addEventListener('click', ()=>{
+  document.getElementById('leaveEmpName').value = profile.name;
+  document.getElementById('leaveFrom').value = new Date().toISOString().slice(0,10);
+  document.getElementById('leaveTo').value = new Date().toISOString().slice(0,10);
+  document.getElementById('leaveReason').value = '';
+  openModal('modalLeave');
+});
+
+/* submit leave */
+document.getElementById('saveLeave').addEventListener('click', ()=>{
+  const empName = document.getElementById('leaveEmpName').value.trim() || profile.name;
+  const from = document.getElementById('leaveFrom').value;
+  const to = document.getElementById('leaveTo').value;
+  const reason = document.getElementById('leaveReason').value.trim() || '—';
+  if(!from || !to){ alert('Please select dates'); return; }
+  const item = { id: uid(), empId: null, empName, from, to, reason, requested: nowISO(), status: 'Pending' };
+  leaves.unshift(item);
+  save(KEYS.leaves, leaves);
+  closeModal('modalLeave');
+  renderLeavesTable();
+  pushActivity(`Applied leave (${from} → ${to})`);
+});
+
+/* cancel leave (for applicant) */
+function cancelLeave(id){
+  if(!confirm('Cancel this leave request?')) return;
+  leaves = leaves.filter(l => l.id !== id);
+  save(KEYS.leaves, leaves);
+  renderLeavesTable();
+  pushActivity('Canceled a leave request');
+}
+
+/* reopen leave (simulate manager action) */
+function reopenLeave(id){
+  const item = leaves.find(l=>l.id===id); if(!item) return;
+  item.status = 'Pending';
+  save(KEYS.leaves, leaves);
+  renderLeavesTable();
+  pushActivity('Reopened a leave');
+}
+
+/* ===========================
+   Reports, activity & CSV helpers
+   =========================== */
+function renderReports(){
+  // summary
+  const avg = history.length ? Math.round(history.reduce((s,h)=>s+h.avg,0)/history.length) : 0;
+  const hours = history.reduce((s,h)=>s+h.hours,0);
+  document.getElementById('repAvg').innerText = avg + '%';
+  document.getElementById('repHours').innerText = hours;
+  document.getElementById('repLeaves').innerText = leaves.filter(l=>l.status==='Pending').length;
+  // activity
+  const actEl = document.getElementById('activityList');
+  actEl.innerHTML = activity.slice(0,20).map(a => `<div style="margin-bottom:8px"><div class="small">${new Date(a.at).toLocaleString()}</div><div>${a.text}</div></div>`).join('');
+}
+
+/* download helpers */
+function escapeCSV(val){ if(val.includes(',') || val.includes('"') || val.includes('\n')) return '"' + val.replace(/"/g,'""') + '"'; return val; }
+function downloadBlob(data, filename, type){ const blob = new Blob([data], {type}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+document.getElementById('dlEmpCSV')?.addEventListener('click', ()=>{
+  const cols = ['id','name','email','role','dept','performance','managerId','status'];
+  const csv = [cols.join(',')].concat(employees.map(e => cols.map(c => escapeCSV(String(e[c]||''))).join(','))).join('\n');
+  downloadBlob(csv, 'employees.csv', 'text/csv');
+  pushActivity('Downloaded employee CSV');
+});
+document.getElementById('printReport')?.addEventListener('click', ()=> window.print());
+
+/* ===========================
+   Profile
+   =========================== */
+function loadProfileForm(){
+  document.getElementById('profileImg').src = profile.avatar || document.getElementById('profileImg').src;
+  document.getElementById('profileName').value = profile.name;
+  document.getElementById('profileEmail').value = profile.email;
+  document.getElementById('profileRole').value = profile.role;
+  document.getElementById('profileAvatar').value = profile.avatar;
+  updateGreeting();
+}
+document.getElementById('saveProfile').addEventListener('click', ()=>{
+  profile.name = document.getElementById('profileName').value.trim() || profile.name;
+  profile.email = document.getElementById('profileEmail').value.trim() || profile.email;
+  profile.role = document.getElementById('profileRole').value.trim() || profile.role;
+  profile.avatar = document.getElementById('profileAvatar').value.trim() || profile.avatar;
+  save(KEYS.profile, profile);
+  loadProfileForm();
+  pushActivity('Profile updated');
+  alert('Profile saved locally (demo).');
+});
+document.getElementById('resetProfile').addEventListener('click', ()=>{
+  profile = { name: 'You (Demo)', email: 'you@company.com', role:'Product Designer', avatar:'https://randomuser.me/api/portraits/women/68.jpg' };
+  save(KEYS.profile, profile);
+  loadProfileForm();
+});
+
+/* ===========================
+   Activity feed & small helpers
+   =========================== */
+function pushActivity(text){
+  activity.unshift({ id: uid(), text, at: nowISO() });
+  if(activity.length > 200) activity.pop();
+  save(KEYS.activity, activity);
+  renderReports();
+}
+
+/* small auto-sim to keep things lively */
+setInterval(()=>{
+  // random employee performance small change
+  if(employees.length){
+    const i = Math.floor(Math.random()*employees.length);
+    employees[i].performance = Math.max(60, Math.min(98, (employees[i].performance||75) + Math.round(Math.random()*6 - 3)));
+    save(KEYS.employees, employees);
+    renderEmployeesTable();
+  }
+  // occasionally add to history
+  if(Math.random() > 0.85){
+    history.push({ date: (new Date()).toISOString().slice(0,10), avg: Math.round(employees.reduce((s,e)=>s+(e.performance||0),0)/employees.length), hours: 20 + Math.round(Math.random()*40) });
+    if(history.length > 60) history.shift();
+    save(KEYS.history, history);
+    renderDashboard();
+    pushActivity('Auto-sim: performance updated');
+  }
+}, 7000);
+
+/* ===========================
+   Utilities on load
+   =========================== */
+function escapeCSV(val){ if(val.includes(',')||val.includes('"')||val.includes('\n')) return '"' + val.replace(/"/g,'""') + '"'; return val; }
+function downloadBlob(data, filename, type){ const blob = new Blob([data], {type}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+/* expose some functions for onclick handlers */
+window.viewEmployee = viewEmployee;
+window.editEmployeeInline = editEmployeeInline;
+window.deleteEmployee = deleteEmployee;
+window.contactManager = contactManager;
+
+/* initial render */
+updateGreeting();
+renderDashboard();
+renderManagers();
+renderEmployeesTable();
+renderLeavesTable();
+renderReports();
+populateDeptFilter();
+loadProfileForm();
+
+</script>
+</body>
+</html>

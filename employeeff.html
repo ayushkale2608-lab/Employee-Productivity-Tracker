@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Employee Productivity Portal — Demo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root{
+    --bg:#f5f7fa; --panel:#fff; --muted:#6b7a8a; --nav:#ffffff; --accent:#2f6fd6;
+  }
+  *{box-sizing:border-box;font-family:Inter, Poppins, system-ui, Arial; margin:0; padding:0}
+  body{display:flex; min-height:100vh; background:var(--bg); color:#122232; overflow:hidden}
+  /* Sidebar */
+  .sidebar{width:220px; background:#ffffff; border-right:1px solid #e6eef6; padding:18px 14px; display:flex; flex-direction:column; gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .brand .logo{width:36px;height:36px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+  .brand h1{font-size:15px;color:#0f1720}
+  .menu{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .menu button{display:flex;align-items:center;gap:10px;border-radius:8px;padding:10px 10px;background:transparent;border:none;text-align:left;color:#223;cursor:pointer;font-size:14px}
+  .menu button.active{background:rgba(47,111,214,0.08); color:var(--accent); font-weight:600}
+  .menu button:hover{background:#f0f6ff}
+  .sidebar-footer{margin-top:auto;font-size:12px;color:#65788a}
+  /* Main */
+  .main{flex:1; display:flex; flex-direction:column; overflow:hidden}
+  .topbar{height:64px; display:flex; align-items:center; justify-content:space-between; padding:12px 22px; border-bottom:1px solid #e6eef6; background:transparent}
+  .top-left{display:flex;align-items:center;gap:12px}
+  .page-title{font-size:18px;color:#0f1720}
+  .top-controls{display:flex;align-items:center;gap:10px}
+  .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-size:13px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid #e6eef6;color:#223}
+  .profile-pill{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:999px}
+  .profile-pill img{width:36px;height:36px;border-radius:50%}
+  /* Content area */
+  .content{padding:20px 26px; overflow:auto; height:calc(100vh - 64px)}
+  .grid{display:grid; gap:16px}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .card{background:var(--panel); border-radius:10px; padding:18px; box-shadow: 0 6px 18px rgba(16,34,53,0.04)}
+  .card h3{font-size:15px;color:#0f1720;margin-bottom:10px}
+  .small{font-size:13px;color:var(--muted)}
+  /* working hours donut */
+  .donut{display:flex;align-items:center;gap:12px}
+  .donut .meta{display:flex;flex-direction:column}
+  .donut .meta .time{font-size:22px;font-weight:700;color:#0f1720}
+  /* task table */
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:12px;border-bottom:1px solid #eef3f8;text-align:left}
+  th{background:transparent;color:#556b7a;font-weight:600}
+  tr:hover td{background:#fbfdff}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-size:13px}
+  .badge.pending{background:#fff3cd;color:#8a6d00}
+  .badge.completed{background:#e6ffef;color:#0f7a3e}
+  /* chat area */
+  .chat-area{display:flex;flex-direction:column;gap:8px}
+  .chat-history{min-height:120px; max-height:220px; overflow:auto; border:1px solid #eef3f8; border-radius:8px; padding:10px; background:#fafcff}
+  .chat-input{display:flex;gap:8px; margin-top:6px}
+  .chat-input input{flex:1;padding:10px;border-radius:8px;border:1px solid #eaeff6}
+  /* modal */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,12,20,0.45);z-index:2000}
+  .modal .modal-card{width:520px; background:var(--panel); padding:18px; border-radius:10px}
+  .form-row{display:flex;gap:8px;margin-top:10px}
+  input,select,textarea{padding:10px;border-radius:8px;border:1px solid #e6eef6;font-size:14px;width:100%}
+  .controls-row{display:flex;gap:8px;align-items:center}
+  /* analytics charts */
+  .chart-wrap{height:220px}
+  /* responsive */
+  @media (max-width:1000px){
+    .sidebar{width:64px;padding:10px}
+    .brand h1{display:none}
+    .menu button span.label{display:none}
+    .grid.cols-3{grid-template-columns:1fr}
+  }
+  /* dark mode */
+  .dark{--bg:#071022; --panel:#081126; --muted:#9fb3c9; color:#e6f0fb}
+  .dark .sidebar{background:#042032; border-right-color:#06273c}
+  .dark .menu button.active{background:rgba(47,111,214,0.12)}
+  .dark .card{box-shadow:none}
+</style>
+</head>
+<body>
+
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="brand">
+        <div class="logo" id="brandLogoTxt">EP</div>
+        <h1 id="brandName">Employee Productivity</h1>
+      </div>
+
+      <div class="menu" id="menu">
+        <button data-page="dashboard" class="active">🏠 <span class="label">Dashboard</span></button>
+        <button data-page="tasks">🗂️ <span class="label">Tasks</span></button>
+        <button data-page="credits">💎 <span class="label">Credits</span></button>
+        <button data-page="salary">💰 <span class="label">Salary</span></button>
+        <button data-page="leave">🧾 <span class="label">Leave</span></button>
+        <button data-page="analytics">📊 <span class="label">Analytics</span></button>
+        <button data-page="chatbot">💬 <span class="label">Chatbot</span></button>
+        <button data-page="admin">⚙️ <span class="label">Admin Panel</span></button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer small">Status: Online • Demo</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="small" id="subtitle">Overview of your productivity</div>
+      </div>
+      <div class="top-controls">
+        <button class="btn btn-ghost" id="toggleDark">Toggle Dark</button>
+        <div class="profile-pill">
+          <div class="small" id="userName">Jane Doe</div>
+          <img id="topAvatar" src="https://randomuser.me/api/portraits/women/68.jpg" alt="avatar"/>
+        </div>
+      </div>
+    </div>
+
+    <section class="content">
+
+      <!-- DASHBOARD -->
+      <div id="dashboardPage" class="page">
+        <div class="grid cols-3" style="margin-bottom:16px">
+          <div class="card">
+            <h3>Working Hours</h3>
+            <div style="display:flex;align-items:center;gap:18px">
+              <canvas id="donutHours" width="160" height="160"></canvas>
+              <div>
+                <div class="time large" id="workTime">8:15</div>
+                <div class="small">Total: <strong id="workTotal">9:00</strong></div>
+                <div class="small">Breaks: <strong id="workBreaks">0:45</strong></div>
+                <div style="margin-top:8px"><button class="btn btn-ghost" id="clockInBtn">Clock In</button> <button class="btn btn-ghost" id="clockOutBtn">Clock Out</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Leave Balance</h3>
+            <div style="margin-top:10px">
+              <div class="small">Short Leave <strong id="balShort">5</strong></div>
+              <div class="small" style="margin-top:6px">Earned Leave <strong id="balEarned">10</strong></div>
+              <div class="small" style="margin-top:6px">Emergency Leave <strong id="balEmergency">2</strong></div>
+              <div style="margin-top:12px"><button class="btn btn-primary" id="applyLeaveQuick">Apply Leave</button></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Career Progression</h3>
+            <div style="margin-top:8px">
+              <div class="small">Next Increment</div>
+              <div style="margin-top:6px"><strong id="nextIncrement">May 15, 2025</strong></div>
+              <div class="small" style="margin-top:10px">Promotion Eligibility</div>
+              <div style="margin-top:6px"><strong id="promoEligibility">Nov 12, 2025</strong></div>
+              <div style="margin-top:12px"><button class="btn btn-ghost" id="editCareer">Edit</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h3>Tasks <span style="float:right" class="small">Credits total: <strong id="creditsTotal">0</strong></span></h3>
+          <table>
+            <thead><tr><th>Task</th><th>Status</th><th>Deadline</th><th>Credits</th><th>Action</th></tr></thead>
+            <tbody id="tasksTable"></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h3>Performance</h3>
+          <div class="chart-wrap"><canvas id="perfChart"></canvas></div>
+          <div style="text-align:right;margin-top:8px"><strong id="perfScore">85</strong> / <span class="small">75</span></div>
+        </div>
+
+        <div class="card">
+          <h3>Chatbot</h3>
+          <div class="chat-area">
+            <div class="chat-history" id="chatHistory"></div>
+            <div class="chat-input">
+              <input id="chatInput" placeholder="Type your question..." />
+              <button class="btn btn-primary" id="sendChat">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TASKS -->
+      <div id="tasksPage" class="page" style="display:none">
+        <div class="card">
+          <h3>Tasks</h3>
+          <div class="controls-row" style="margin-top:8px">
+            <input id="taskTitle" placeholder="Task title" />
+            <input id="taskDeadline" type="date" />
+            <input id="taskCredits" placeholder="Credits" type="number" min="0" style="width:110px" />
+            <button class="btn btn-primary" id="addTaskBtn">Add Task</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <table>
+              <thead><tr><th>Title</th><th>Status</th><th>Deadline</th><th>Credits</th><th>Action</th></tr></thead>
+              <tbody id="tasksListTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREDITS -->
+      <div id="creditsPage" class="page" style="display:none">
+        <div class="card">
+          <h3>Credits</h3>
+          <p class="small">Credits are awarded for completing tasks. Use them for internal rewards.</p>
+          <div style="margin-top:12px">
+            <table>
+              <thead><tr><th>Employee</th><th>Credits</th></tr></thead>
+              <tbody id="creditsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SALARY -->
+      <div id="salaryPage" class="page" style="display:none">
+        <div class="card">
+          <h3>Salary</h3>
+          <div style="margin-top:8px">
+            <div class="small">Basic <strong id="salBasic">$4,000</strong></div>
+            <div class="small" style="margin-top:6px">Bonus <strong id="salBonus">$500</strong></div>
+            <div class="small" style="margin-top:6px">Deductions <strong id="salDeductions">$200</strong></div>
+            <div style="margin-top:12px"><strong>Total: <span id="salTotal">$4,300</span></strong></div>
+            <div style="margin-top:12px"><button class="btn btn-primary" id="exportSalaryCSV">Export CSV</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEAVE -->
+      <div id="leavePage" class="page" style="display:none">
+        <div class="card">
+          <h3>Leave</h3>
+          <div class="controls-row" style="margin-top:8px">
+            <button class="btn btn-primary" id="applyLeaveBtn">Apply for Leave</button>
+            <select id="leaveStatusFilter"><option value="">All</option><option>Pending</option><option>Approved</option><option>Rejected</option></select>
+            <input id="leaveSearchBox" placeholder="Search by employee or reason" />
+          </div>
+
+          <div style="margin-top:12px">
+            <table>
+              <thead><tr><th>Employee</th><th>From</th><th>To</th><th>Reason</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="leaveTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div id="analyticsPage" class="page" style="display:none">
+        <div class="grid cols-3" style="margin-bottom:12px">
+          <div class="card">
+            <h3>Monthly Productivity</h3>
+            <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Hours Worked (Last 7 days)</h3>
+            <div class="chart-wrap"><canvas id="hoursChart"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Top Tasks</h3>
+            <div id="topTasks" class="small" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHATBOT -->
+      <div id="chatbotPage" class="page" style="display:none">
+        <div class="card">
+          <h3>Chatbot Assistant</h3>
+          <p class="small">Ask about leave balance, tasks, or get productivity tips.</p>
+          <div class="chat-area">
+            <div class="chat-history" id="chatHistoryPage"></div>
+            <div class="chat-input">
+              <input id="chatInputPage" placeholder="Ask the assistant..." />
+              <button class="btn btn-primary" id="sendChatPage">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN -->
+      <div id="adminPage" class="page" style="display:none">
+        <div class="card">
+          <h3>Admin Panel</h3>
+          <div class="form-row" style="margin-top:8px">
+            <input id="adminBrandName" placeholder="Brand name" />
+            <input id="adminPrimaryColor" placeholder="Primary color (hex)" />
+            <button class="btn btn-primary" id="saveBrandBtn">Save</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <h4>Employees</h4>
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Action</th></tr></thead>
+              <tbody id="adminEmployees"></tbody>
+            </table>
+            <div style="margin-top:12px">
+              <button class="btn btn-danger" id="resetDemo">Reset Demo Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODALS -->
+  <div class="modal" id="modalApplyLeave">
+    <div class="modal-card">
+      <h3>Apply for Leave</h3>
+      <div class="form-row"><input id="modalLeaveName" placeholder="Employee name" /></div>
+      <div class="form-row"><input id="modalLeaveFrom" type="date" /><input id="modalLeaveTo" type="date" /></div>
+      <div class="form-row"><input id="modalLeaveReason" placeholder="Reason" /></div>
+      <div class="actions"><button class="btn btn-primary" id="modalLeaveSubmit">Submit</button><button class="btn btn-ghost" onclick="closeModal('modalApplyLeave')">Cancel</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalTaskEdit">
+    <div class="modal-card">
+      <h3 id="taskModalTitle">New Task</h3>
+      <div class="form-row"><input id="modalTaskTitle" placeholder="Task title" /></div>
+      <div class="form-row"><input id="modalTaskDeadline" type="date" /><input id="modalTaskCredits" type="number" min="0" placeholder="Credits" /></div>
+      <div class="form-row"><select id="modalTaskStatus"><option>Pending</option><option>Completed</option></select></div>
+      <div class="actions"><button class="btn btn-primary" id="modalTaskSave">Save</button><button class="btn btn-ghost" onclick="closeModal('modalTaskEdit')">Cancel</button></div>
+    </div>
+  </div>
+
+<script>
+/* -------------------------
+   Local storage keys & seed
+   ------------------------- */
+const KEY = {
+  profile: 'ep_profile_v1',
+  tasks: 'ep_tasks_v1',
+  leaves: 'ep_leaves_v1',
+  history: 'ep_history_v1',
+  activity: 'ep_activity_v1',
+  theme: 'ep_theme_v1',
+  brand: 'ep_brand_v1'
+};
+
+function uid(){ return 'id_'+Math.random().toString(36).slice(2,9); }
+function now(){ return new Date().toISOString(); }
+function save(key,val){ localStorage.setItem(key, JSON.stringify(val)); }
+function load(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; } }
+
+/* seed data */
+const seedProfile = { name: 'Jane Doe', email:'jane.doe@company.com', role:'Product Designer', avatar:'https://randomuser.me/api/portraits/women/68.jpg' };
+const seedTasks = [
+  {id:uid(), title:'Prepare report', status:'Completed', deadline:'2025-04-20', credits:10},
+  {id:uid(), title:'Update website', status:'Completed', deadline:'2025-04-22', credits:8},
+  {id:uid(), title:'Email client', status:'Completed', deadline:'2025-04-25', credits:3},
+  {id:uid(), title:'Team meeting', status:'Completed', deadline:'2025-04-26', credits:5},
+  {id:uid(), title:'Design prototype', status:'Pending', deadline:'2025-05-05', credits:7}
+];
+const seedLeaves = [
+  {id:uid(), empName:'John Doe', from:'2025-10-10', to:'2025-10-12', reason:'Vacation', requested:now(), status:'Approved'},
+  {id:uid(), empName:'Jane Doe', from:'2025-06-02', to:'2025-06-03', reason:'Personal', requested:now(), status:'Pending'}
+];
+function seedHistory(){
+  const arr=[]; const d=new Date();
+  for(let i=11;i>=0;i--){ const dd=new Date(d.getFullYear(), d.getMonth()-i, 1); arr.push({month: dd.toISOString().slice(0,7), avg: 40 + Math.round(Math.random()*50) }); }
+  return arr;
+}
+const seedActivity = [{id:uid(), text:'Portal initialized', at:now()}];
+const seedBrand = { name:'Employee Productivity', color:'#2f6fd6' };
+
+/* load or init */
+let profile = load(KEY.profile, null);
+if(!profile){ profile = seedProfile; save(KEY.profile, profile); }
+let tasks = load(KEY.tasks, null);
+if(!tasks){ tasks = seedTasks; save(KEY.tasks, tasks); }
+let leaves = load(KEY.leaves, null);
+if(!leaves){ leaves = seedLeaves; save(KEY.leaves, leaves); }
+let history = load(KEY.history, null);
+if(!history){ history = seedHistory(); save(KEY.history, history); }
+let activity = load(KEY.activity, null);
+if(!activity){ activity = seedActivity; save(KEY.activity, activity); }
+let brand = load(KEY.brand, null);
+if(!brand){ brand = seedBrand; save(KEY.brand, brand); }
+
+/* theme */
+let theme = load(KEY.theme, 'light');
+if(theme === 'dark') document.body.classList.add('dark');
+
+/* -------------------------
+   UI: navigation & helpers
+   ------------------------- */
+const menuButtons = document.querySelectorAll('.menu button');
+const pages = {
+  dashboard: document.getElementById('dashboardPage'),
+  tasks: document.getElementById('tasksPage'),
+  credits: document.getElementById('creditsPage'),
+  salary: document.getElementById('salaryPage'),
+  leave: document.getElementById('leavePage'),
+  analytics: document.getElementById('analyticsPage'),
+  chatbot: document.getElementById('chatbotPage'),
+  admin: document.getElementById('adminPage')
+};
+
+menuButtons.forEach(btn => btn.addEventListener('click', () => {
+  menuButtons.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  Object.values(pages).forEach(p => p.style.display = 'none');
+  const page = btn.dataset.page;
+  const key = page;
+  pages[key].style.display = 'block';
+  document.getElementById('pageTitle').innerText = btn.innerText.trim();
+  if(key === 'dashboard') renderDashboard();
+  if(key === 'tasks') renderTasksPage();
+  if(key === 'credits') renderCredits();
+  if(key === 'salary') renderSalary();
+  if(key === 'leave') renderLeaves();
+  if(key === 'analytics') renderAnalytics();
+  if(key === 'chatbot') renderChatPage();
+  if(key === 'admin') renderAdmin();
+}));
+
+document.getElementById('userName').innerText = profile.name;
+document.getElementById('topAvatar').src = profile.avatar;
+document.getElementById('brandName').innerText = brand.name;
+document.getElementById('brandLogoTxt').innerText = brand.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+document.documentElement.style.setProperty('--accent', brand.color);
+
+/* toggle dark */
+document.getElementById('toggleDark').addEventListener('click', ()=>{
+  document.body.classList.toggle('dark');
+  theme = document.body.classList.contains('dark') ? 'dark' : 'light';
+  save(KEY.theme, theme);
+});
+
+/* modal helpers */
+function openModal(id){ document.getElementById(id).style.display = 'flex'; }
+function closeModal(id){ document.getElementById(id).style.display = 'none'; }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e)=>{ if(e.target === m) m.style.display='none'; }));
+
+/* -------------------------
+   Dashboard rendering
+   ------------------------- */
+let donutChart, perfChart, monthChart, hoursChart;
+
+function renderDashboard(){
+  // working hours (demo values)
+  document.getElementById('workTime').innerText = '8:15';
+  document.getElementById('workTotal').innerText = '9:00';
+  document.getElementById('workBreaks').innerText = '0:45';
+
+  // leave balances
+  document.getElementById('balShort').innerText = 5;
+  document.getElementById('balEarned').innerText = 10;
+  document.getElementById('balEmergency').innerText = 2;
+
+  // career
+  document.getElementById('nextIncrement').innerText = 'May 15, 2025';
+  document.getElementById('promoEligibility').innerText = 'Nov 12, 2025';
+
+  // tasks table
+  renderTasksTable();
+
+  // credits total
+  const creditsTotal = tasks.reduce((s,t)=> s + (t.status === 'Completed' ? (t.credits||0) : 0), 0);
+  document.getElementById('creditsTotal').innerText = creditsTotal;
+
+  // donut chart (working hours occupancy)
+  const donutCtx = document.getElementById('donutHours').getContext('2d');
+  const donutData = [8.25, 0.75]; // hours worked, remaining (demo)
+  if(donutChart) donutChart.destroy();
+  donutChart = new Chart(donutCtx, {
+    type: 'doughnut',
+    data: { labels:['Worked','Remaining'], datasets:[{data:donutData, backgroundColor:[brand.color,'#e6eef6'], hoverOffset:4}] },
+    options:{cutout: '72%', plugins:{legend:{display:false}}}
+  });
+
+  // performance chart (last 6 months)
+  const perfCtx = document.getElementById('perfChart').getContext('2d');
+  const labels = history.map(h => h.month);
+  const data = history.map(h => h.avg);
+  if(perfChart) perfChart.destroy();
+  perfChart = new Chart(perfCtx, {
+    type: 'line',
+    data:{labels, datasets:[{ label:'Performance', data, borderColor:brand.color, backgroundColor:brand.color+'33', fill:true, tension:0.35 }]},
+    options:{plugins:{legend:{display:false}}}
+  });
+  const lastScore = data[data.length-1] || 0;
+  document.getElementById('perfScore').innerText = lastScore;
+
+  // chat history in dashboard
+  renderChatHistory();
+}
+
+/* -------------------------
+   Tasks page
+   ------------------------- */
+function renderTasksTable(){
+  const tbody = document.getElementById('tasksTable');
+  tbody.innerHTML = tasks.map(t => `
+    <tr>
+      <td>${t.title}</td>
+      <td>${t.status === 'Completed' ? '<span class="badge completed">Completed</span>' : '<span class="badge pending">Pending</span>'}</td>
+      <td>${t.deadline || ''}</td>
+      <td>${t.credits || 0}</td>
+      <td>
+        ${t.status !== 'Completed' ? `<button class="btn btn-primary" onclick="completeTask('${t.id}')">Complete</button>` : ''}
+        <button class="btn btn-ghost" onclick="openEditTask('${t.id}')">Edit</button>
+      </td>
+    </tr>
+  `).join('');
+  // also render tasks list on Tasks page
+  renderTasksPage();
+  save(KEY.tasks, tasks);
+}
+
+function renderTasksPage(){
+  document.getElementById('tasksListTable').innerHTML = tasks.map(t => `
+    <tr>
+      <td>${t.title}<div class="small">${t.description || ''}</div></td>
+      <td>${t.status}</td>
+      <td>${t.deadline || ''}</td>
+      <td>${t.credits || 0}</td>
+      <td>
+        ${t.status !== 'Completed' ? `<button class="btn btn-primary" onclick="completeTask('${t.id}')">Complete</button>` : ''}
+        <button class="btn btn-ghost" onclick="openEditTask('${t.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="removeTask('${t.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+/* add task from tasks page */
+document.getElementById('addTaskBtn').addEventListener('click', ()=>{
+  const title = document.getElementById('taskTitle').value.trim();
+  const deadline = document.getElementById('taskDeadline').value;
+  const credits = parseInt(document.getElementById('taskCredits').value || '0');
+  if(!title){ alert('Task title required'); return; }
+  tasks.unshift({ id: uid(), title, deadline, credits, status: 'Pending' });
+  save(KEY.tasks, tasks);
+  document.getElementById('taskTitle').value = ''; document.getElementById('taskDeadline').value = ''; document.getElementById('taskCredits').value = '';
+  renderTasksTable();
+  pushActivity(`Added task "${title}"`);
+});
+
+/* open edit modal */
+let editingTaskId = null;
+function openEditTask(id){
+  editingTaskId = id || null;
+  document.getElementById('taskModalTitle').innerText = id ? 'Edit Task' : 'New Task';
+  const t = tasks.find(x=>x.id === id) || {title:'', deadline:'', credits:0, status:'Pending'};
+  document.getElementById('modalTaskTitle').value = t.title || '';
+  document.getElementById('modalTaskDeadline').value = t.deadline || '';
+  document.getElementById('modalTaskCredits').value = t.credits || 0;
+  document.getElementById('modalTaskStatus').value = t.status || 'Pending';
+  openModal('modalTaskEdit');
+}
+
+document.getElementById('modalTaskSave').addEventListener('click', ()=>{
+  const title = document.getElementById('modalTaskTitle').value.trim();
+  const deadline = document.getElementById('modalTaskDeadline').value;
+  const credits = parseInt(document.getElementById('modalTaskCredits').value||'0');
+  const status = document.getElementById('modalTaskStatus').value;
+  if(!title){ alert('Title required'); return; }
+  if(editingTaskId){
+    const idx = tasks.findIndex(t=>t.id===editingTaskId);
+    if(idx>=0){ tasks[idx] = {...tasks[idx], title, deadline, credits, status}; }
+  } else {
+    tasks.unshift({ id: uid(), title, deadline, credits, status });
+  }
+  save(KEY.tasks, tasks);
+  closeModal('modalTaskEdit');
+  renderTasksTable();
+  pushActivity(editingTaskId ? `Edited task "${title}"` : `Created task "${title}"`);
+  editingTaskId = null;
+});
+
+function completeTask(id){
+  const t = tasks.find(x=>x.id===id); if(!t) return;
+  t.status = 'Completed';
+  save(KEY.tasks, tasks);
+  renderTasksTable();
+  pushActivity(`Completed task "${t.title}"`);
+}
+
+function removeTask(id){
+  if(!confirm('Delete task?')) return;
+  tasks = tasks.filter(t=>t.id!==id);
+  save(KEY.tasks, tasks);
+  renderTasksTable();
+  pushActivity('Deleted a task');
+}
+
+/* -------------------------
+   Credits page
+   ------------------------- */
+function renderCredits(){
+  // simple: credits per employee (here only profile)
+  const creditsByName = {};
+  tasks.forEach(t => {
+    if(t.status === 'Completed'){
+      // attribute to profile.name in demo
+      creditsByName[profile.name] = (creditsByName[profile.name]||0) + (t.credits||0);
+    }
+  });
+  const tbody = document.getElementById('creditsTable');
+  tbody.innerHTML = Object.keys(creditsByName).map(name => `<tr><td>${name}</td><td>${creditsByName[name]}</td></tr>`).join('') || `<tr><td>${profile.name}</td><td>0</td></tr>`;
+}
+
+/* -------------------------
+   Salary
+   ------------------------- */
+function renderSalary(){
+  const basic = 4000, bonus = 500, deductions = 200;
+  const total = basic + bonus - deductions;
+  document.getElementById('salBasic').innerText = '$' + basic.toLocaleString();
+  document.getElementById('salBonus').innerText = '$' + bonus.toLocaleString();
+  document.getElementById('salDeductions').innerText = '$' + deductions.toLocaleString();
+  document.getElementById('salTotal').innerText = '$' + total.toLocaleString();
+}
+
+document.getElementById('exportSalaryCSV').addEventListener('click', ()=>{
+  const rows = [['item','amount'], ['basic',4000], ['bonus',500], ['deductions',200]];
+  const csv = rows.map(r => r.map(v=> `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadBlob(csv, 'salary.csv', 'text/csv');
+  pushActivity('Exported salary CSV');
+});
+
+/* -------------------------
+   Leave management
+   ------------------------- */
+function renderLeaves(){
+  const tbody = document.getElementById('leaveTableBody');
+  const filter = document.getElementById('leaveStatusFilter').value;
+  const q = document.getElementById('leaveSearchBox').value.trim().toLowerCase();
+  let list = leaves.slice();
+  if(filter) list = list.filter(l => l.status === filter);
+  if(q) list = list.filter(l => (l.empName||'').toLowerCase().includes(q) || (l.reason||'').toLowerCase().includes(q));
+  tbody.innerHTML = list.map(l => `<tr>
+    <td>${l.empName}</td><td>${l.from}</td><td>${l.to}</td><td>${l.reason}</td><td>${new Date(l.requested).toLocaleString()}</td><td>${l.status}</td>
+    <td>${l.status === 'Pending' ? `<button class="btn btn-ghost" onclick="cancelLeave('${l.id}')">Cancel</button>` : `<button class="btn btn-ghost" onclick="reopenLeave('${l.id}')">Reopen</button>`}</td>
+  </tr>`).join('');
+}
+
+document.getElementById('applyLeaveBtn').addEventListener('click', ()=> {
+  document.getElementById('modalLeaveName').value = profile.name;
+  document.getElementById('modalLeaveFrom').value = new Date().toISOString().slice(0,10);
+  document.getElementById('modalLeaveTo').value = new Date().toISOString().slice(0,10);
+  document.getElementById('modalLeaveReason').value = '';
+  openModal('modalApplyLeave');
+});
+
+document.getElementById('modalLeaveSubmit').addEventListener('click', ()=>{
+  const empName = document.getElementById('modalLeaveName').value.trim() || profile.name;
+  const from = document.getElementById('modalLeaveFrom').value; const to = document.getElementById('modalLeaveTo').value;
+  const reason = document.getElementById('modalLeaveReason').value.trim() || '—';
+  if(!from || !to){ alert('Select dates'); return; }
+  leaves.unshift({ id: uid(), empName, from, to, reason, requested: now(), status: 'Pending' });
+  save(KEY.leaves, leaves);
+  closeModal('modalApplyLeave');
+  renderLeaves();
+  pushActivity(`Applied leave (${from}→${to})`);
+});
+
+function cancelLeave(id){
+  if(!confirm('Cancel leave?')) return;
+  leaves = leaves.filter(l => l.id !== id);
+  save(KEY.leaves, leaves);
+  renderLeaves();
+  pushActivity('Canceled leave');
+}
+
+function reopenLeave(id){
+  const l = leaves.find(x=>x.id===id); if(!l) return;
+  l.status = 'Pending'; save(KEY.leaves, leaves); renderLeaves(); pushActivity('Reopened leave');
+}
+
+document.getElementById('leaveStatusFilter').addEventListener('change', renderLeaves);
+document.getElementById('leaveSearchBox').addEventListener('input', renderLeaves);
+document.getElementById('applyLeaveQuick').addEventListener('click', ()=> { document.getElementById('modalLeaveName').value = profile.name; openModal('modalApplyLeave'); });
+
+/* -------------------------
+   Analytics (charts)
+   ------------------------- */
+function renderAnalytics(){
+  // month chart
+  const monthCtx = document.getElementById('monthChart').getContext('2d');
+  const labels = history.map(h=>h.month);
+  const data = history.map(h=>h.avg);
+  if(monthChart) monthChart.destroy();
+  monthChart = new Chart(monthCtx, { type:'line', data:{labels, datasets:[{label:'Avg Productivity', data, borderColor:brand.color, backgroundColor:brand.color+'33', fill:true}]}, options:{plugins:{legend:{display:false}}}});
+  // hours chart (simulate last 7 days from history)
+  const hoursCtx = document.getElementById('hoursChart').getContext('2d');
+  const days = Array.from({length:7},(_,i)=> {
+    const d = new Date(); d.setDate(d.getDate()-6+i); return d.toISOString().slice(0,10);
+  });
+  const hours = days.map(()=> 6 + Math.round(Math.random()*4));
+  if(hoursChart) hoursChart.destroy();
+  hoursChart = new Chart(hoursCtx, { type:'bar', data:{labels:days, datasets:[{label:'Hours', data:hours, backgroundColor:brand.color}]}, options:{plugins:{legend:{display:false}}}});
+  // top tasks
+  const topTasks = tasks.slice().sort((a,b) => (b.credits||0) - (a.credits||0)).slice(0,5);
+  document.getElementById('topTasks').innerHTML = topTasks.map(t => `<div style="margin-bottom:8px"><strong>${t.title}</strong><div class="small">${t.credits} credits • ${t.status}</div></div>`).join('');
+}
+
+/* -------------------------
+   Chatbot (local AI-like)
+   ------------------------- */
+function simpleBotReply(msg){
+  const q = msg.toLowerCase();
+  // explicit Q/A
+  if(q.includes('leave balance') || q.includes('how many leave')) return `You have ${document.getElementById('balEarned').innerText} earned leave days and ${document.getElementById('balShort').innerText} short leaves.`;
+  if(q.includes('apply leave') || q.includes('how to apply')) return 'Use the Leave page or click the "Apply for Leave" button—fill dates and reason.';
+  if(q.includes('credits') || q.includes('credit')) return `You have earned ${document.getElementById('creditsTotal').innerText} credits. Complete tasks to earn more.`;
+  if(q.includes('tasks') || q.includes('todo')) return `You have ${tasks.filter(t=>t.status!=='Completed').length} pending tasks. Visit Tasks to manage them.`;
+  if(q.includes('performance') || q.includes('score')) return `Your current performance score is ${document.getElementById('perfScore').innerText}. Keep up the good work!`;
+  // friendly fallback
+  const tips = [
+    'Take short breaks every 90 minutes — it boosts productivity.',
+    'Prioritize the top 3 tasks for the day and focus on them.',
+    'Use credits to redeem small rewards from the admin store (demo).',
+    'Block an hour for deep work — no meetings, phone, or chat.'
+  ];
+  return tips[Math.floor(Math.random()*tips.length)];
+}
+
+function appendChat(containerId, who, text){
+  const container = document.getElementById(containerId);
+  const el = document.createElement('div');
+  el.style.marginBottom = '10px';
+  el.innerHTML = `<div class="small" style="margin-bottom:4px;"><strong>${who}</strong> <span style="color:#8a9bb0">${new Date().toLocaleTimeString()}</span></div><div style="background:#f6fbff;padding:8px;border-radius:8px">${text}</div>`;
+  container.prepend(el);
+}
+
+/* small dashboard chat */
+function renderChatHistory(){
+  const container = document.getElementById('chatHistory');
+  container.innerHTML = '';
+  const historyList = load(KEY.activity, []);
+  historyList.slice(0,6).forEach(h => {
+    const el = document.createElement('div'); el.className='small'; el.style.marginBottom='8px';
+    el.innerHTML = `<div style="font-size:12px;color:#8a9bb0">${new Date(h.at).toLocaleString()}</div><div>${h.text}</div>`;
+    container.appendChild(el);
+  });
+}
+
+/* dashboard mini chat send */
+document.getElementById('sendChat').addEventListener('click', ()=>{
+  const text = document.getElementById('chatInput').value.trim(); if(!text) return;
+  appendChat('chatHistory','You', text);
+  document.getElementById('chatInput').value = '';
+  const reply = simpleBotReply(text);
+  setTimeout(()=> appendChat('chatHistory','Assistant', reply), 600);
+  pushActivity('Asked assistant: '+text);
+});
+
+/* chatbot page send */
+document.getElementById('sendChatPage').addEventListener('click', ()=>{
+  const text = document.getElementById('chatInputPage').value.trim(); if(!text) return;
+  appendChat('chatHistoryPage','You', text);
+  document.getElementById('chatInputPage').value = '';
+  const reply = simpleBotReply(text);
+  setTimeout(()=> appendChat('chatHistoryPage','Assistant', reply), 500);
+  pushActivity('Asked assistant: '+text);
+});
+
+/* also render previous chat activity in page chat on load */
+function renderChatPage(){
+  const c = document.getElementById('chatHistoryPage'); c.innerHTML = '';
+  // show last activities as context
+  const list = load(KEY.activity, []);
+  list.slice(0,20).forEach(a => appendChat('chatHistoryPage','Activity', a.text));
+}
+
+/* -------------------------
+   Admin Panel
+   ------------------------- */
+function renderAdmin(){
+  document.getElementById('adminBrandName').value = brand.name;
+  document.getElementById('adminPrimaryColor').value = brand.color;
+  const tbody = document.getElementById('adminEmployees');
+  // demo employees: use tasks owners (only profile) and leave records
+  const names = new Set([profile.name].concat(tasks.map(t=>profile.name)));
+  tbody.innerHTML = Array.from(names).map(n => `<tr><td>${n}</td><td>${profile.email}</td><td>${profile.role}</td><td><button class="btn btn-ghost" onclick="editEmp('${n}')">Edit</button></td></tr>`).join('');
+}
+
+document.getElementById('saveBrandBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('adminBrandName').value.trim() || brand.name;
+  const color = document.getElementById('adminPrimaryColor').value.trim() || brand.color;
+  brand = { name, color }; save(KEY.brand, brand);
+  document.getElementById('brandName').innerText = brand.name;
+  document.getElementById('brandLogoTxt').innerText = brand.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  document.documentElement.style.setProperty('--accent', brand.color);
+  pushActivity('Updated brand settings');
+  alert('Brand updated (demo).');
+});
+
+document.getElementById('resetDemo').addEventListener('click', ()=>{
+  if(!confirm('Reset all demo data to default? This will clear local changes.')) return;
+  localStorage.clear();
+  location.reload();
+});
+
+/* -------------------------
+   Activity feed helper
+   ------------------------- */
+function pushActivity(text){
+  activity.unshift({ id: uid(), text, at: now() });
+  if(activity.length > 200) activity.pop();
+  save(KEY.activity, activity);
+  // reflect to dashboard
+  renderChatHistory();
+}
+
+/* -------------------------
+   Utilities
+   ------------------------- */
+function downloadBlob(data, filename, type){
+  const blob = new Blob([data], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* CSV helper */
+function exportEmployeesCSV(){
+  const rows = [['name','email','role']];
+  rows.push([profile.name, profile.email, profile.role]);
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadBlob(csv, 'employees.csv', 'text/csv');
+  pushActivity('Exported employees CSV');
+}
+document.getElementById('dlEmpCSV')?.addEventListener('click', exportEmployeesCSV);
+
+/* delete placeholder for admin edit */
+function editEmp(name){ alert('Edit employee (demo): ' + name); }
+
+/* -------------------------
+   Init renders & simulated updates
+   ------------------------- */
+renderDashboard();
+renderTasksTable();
+renderCredits();
+renderSalary();
+renderLeaves();
+renderAnalytics();
+renderChatPage();
+renderAdmin();
+
+/* simple autosim to update charts & tasks occasionally */
+setInterval(()=>{
+  // random small change to performance history
+  if(Math.random() > 0.8){
+    history.push({ month: new Date().toISOString().slice(0,7), avg: 50 + Math.round(Math.random()*50) });
+    if(history.length>12) history.shift();
+    save(KEY.history, history);
+    renderDashboard(); renderAnalytics();
+    pushActivity('Auto-updated performance stats');
+  }
+  // occasionally auto-complete a pending task for demo
+  if(Math.random() > 0.95 && tasks.some(t=>t.status!=='Completed')){
+    const t = tasks.find(t=>t.status!=='Completed');
+    t.status = 'Completed'; save(KEY.tasks, tasks);
+    renderTasksTable(); pushActivity('Auto-completed a pending task (demo)');
+  }
+}, 9000);
+
+/* convenience: keyboard shortcuts */
+document.addEventListener('keydown', (e) =>{
+  if(e.key === 'k' && e.ctrlKey){ document.getElementById('chatInput').focus(); }
+});
+
+/* expose some functions globally used in inline onclicks */
+window.openModal = openModal; window.closeModal = closeModal;
+window.completeTask = completeTask; window.openEditTask = openEditTask; window.removeTask = removeTask;
+window.cancelLeave = cancelLeave; window.reopenLeave = reopenLeave;
+
+/* allow quick apply */
+document.getElementById('clockInBtn').addEventListener('click', ()=> { alert('Clock In (demo)'); pushActivity('Clocked In'); });
+document.getElementById('clockOutBtn').addEventListener('click', ()=> { alert('Clock Out (demo)'); pushActivity('Clocked Out'); });
+
+/* quick apply leave shortcut */
+document.getElementById('applyLeaveQuick').addEventListener('click', ()=> { document.getElementById('modalLeaveName').value = profile.name; openModal('modalApplyLeave'); });
+
+/* export employees button on tasks header */
+document.getElementById('exportEmployees')?.addEventListener('click', exportEmployeesCSV);
+
+/* wire quick actions */
+document.getElementById('contactMgr')?.addEventListener('click', ()=> alert('Contact manager (demo)'));
+
+/* safe save on unload */
+window.addEventListener('beforeunload', ()=> {
+  save(KEY.tasks, tasks); save(KEY.leaves, leaves); save(KEY.history, history); save(KEY.activity, activity); save(KEY.profile, profile);
+});
+
+</script>
+</body>
+</html>

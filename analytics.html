@@ -1,0 +1,225 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Leave Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #101820, #243b55);
+      color: white;
+      overflow-x: hidden;
+    }
+    header {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    header h1 {
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+    }
+    .filters {
+      display: flex;
+      gap: 1rem;
+    }
+    select {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      padding: 0.5rem 1rem;
+      color: white;
+      border-radius: 8px;
+      outline: none;
+      cursor: pointer;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      padding: 2rem;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(15px);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 30px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 6px 40px rgba(0,0,0,0.3);
+    }
+    .card h3 {
+      margin: 0;
+      font-weight: 500;
+      font-size: 1.2rem;
+      color: #e0e0e0;
+    }
+    .card h1 {
+      font-size: 2.4rem;
+      margin: 0.3rem 0;
+      color: #00b4d8;
+    }
+    .charts {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    canvas {
+      width: 100% !important;
+      height: 350px !important;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      color: #fff;
+      margin-top: 1rem;
+    }
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    th {
+      color: #00b4d8;
+    }
+    tr:hover {
+      background: rgba(255,255,255,0.05);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Employee Leave Analytics Dashboard</h1>
+    <div class="filters">
+      <select id="employeeSelect">
+        <option>All Employees</option>
+        <option>John Doe</option>
+        <option>Jane Smith</option>
+        <option>Ravi Kumar</option>
+      </select>
+      <select id="timeRange">
+        <option>This Year</option>
+        <option>This Month</option>
+        <option>Last 6 Months</option>
+      </select>
+    </div>
+  </header>
+
+  <section class="container">
+    <div class="card"><h3>Total Leaves Taken</h3><h1 id="totalLeaves">34</h1></div>
+    <div class="card"><h3>Remaining Credits</h3><h1 id="remainingCredits">12</h1></div>
+    <div class="card"><h3>Average Attendance</h3><h1 id="avgAttendance">96%</h1></div>
+    <div class="card"><h3>Emergency Leaves (YTD)</h3><h1 id="emergencyLeaves">3</h1></div>
+
+    <div class="charts card">
+      <canvas id="leavesBarChart"></canvas>
+    </div>
+    <div class="charts card">
+      <canvas id="leaveTypePie"></canvas>
+    </div>
+
+    <div class="card" style="grid-column: span 2;">
+      <h3>Credit Balance Trend</h3>
+      <canvas id="creditLineChart"></canvas>
+    </div>
+
+    <div class="card" style="grid-column: span 2;">
+      <h3>Leave History Summary</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Leave Type</th><th>Action</th><th>Credits Changed</th>
+          </tr>
+        </thead>
+        <tbody id="historyTable">
+          <tr><td>2025-09-12</td><td>Short Leave</td><td>Deducted</td><td>-1</td></tr>
+          <tr><td>2025-09-05</td><td>Emergency Leave</td><td>Deducted</td><td>-2</td></tr>
+          <tr><td>2025-08-31</td><td>Attendance Bonus</td><td>Added</td><td>+3</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    // Bar Chart - Leaves per month
+    const ctxBar = document.getElementById('leavesBarChart');
+    new Chart(ctxBar, {
+      type: 'bar',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'],
+        datasets: [{
+          label: 'Leaves Taken',
+          data: [2, 4, 3, 1, 5, 2, 3, 4, 2, 1],
+          backgroundColor: '#00b4d8'
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          title: { display: true, text: 'Monthly Leave Usage', color: 'white' }
+        },
+        scales: {
+          x: { ticks: { color: '#fff' } },
+          y: { ticks: { color: '#fff' } }
+        }
+      }
+    });
+
+    // Pie Chart - Leave Type Distribution
+    const ctxPie = document.getElementById('leaveTypePie');
+    new Chart(ctxPie, {
+      type: 'pie',
+      data: {
+        labels: ['Short Leave', 'Long Leave', 'Emergency Leave'],
+        datasets: [{
+          data: [10, 15, 5],
+          backgroundColor: ['#00b4d8','#90e0ef','#caf0f8']
+        }]
+      },
+      options: {
+        plugins: {
+          title: { display: true, text: 'Leave Type Distribution', color: 'white' },
+          legend: { labels: { color: 'white' } }
+        }
+      }
+    });
+
+    // Line Chart - Credit Balance Trend
+    const ctxLine = document.getElementById('creditLineChart');
+    new Chart(ctxLine, {
+      type: 'line',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'],
+        datasets: [{
+          label: 'Credit Balance',
+          data: [10,11,13,12,15,14,16,17,18,20],
+          borderColor: '#00b4d8',
+          fill: false,
+          tension: 0.3
+        }]
+      },
+      options: {
+        plugins: {
+          title: { display: true, text: 'Credit Balance Over Time', color: 'white' },
+          legend: { labels: { color: 'white' } }
+        },
+        scales: {
+          x: { ticks: { color: '#fff' } },
+          y: { ticks: { color: '#fff' } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

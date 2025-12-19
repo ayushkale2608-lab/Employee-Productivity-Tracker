@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks Dashboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #2563EB;
+            --light-blue: #EFF6FF;
+            --border-color: #E5E7EB;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --bg-color: #F9FAFB;
+            --white: #FFFFFF;
+            --success-fg: #059669;
+            --success-bg: #D1FAE5;
+            --warning-fg: #D97706;
+            --warning-bg: #FEF3C7;
+            --danger-fg: #DC2626;
+            --danger-bg: #FEE2E2;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 40px;
+        }
+
+        .tasks-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: var(--white);
+            padding: 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .button-primary {
+            background-color: var(--primary-blue);
+            color: var(--white);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+        .button-primary:hover {
+            background-color: #1D4ED8;
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        
+        .filter-button {
+            background-color: #F3F4F6;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .filter-button:hover {
+            background-color: var(--border-color);
+        }
+        
+        .filter-button.active {
+            background-color: var(--light-blue);
+            color: var(--primary-blue);
+            border-color: var(--primary-blue);
+        }
+
+        .tasks-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .tasks-table th, .tasks-table td {
+            text-align: left;
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .tasks-table th {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        
+        .tasks-table td {
+            font-weight: 500;
+        }
+        
+        .task-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-dot.completed { background-color: var(--success-fg); }
+        .status-dot.inprogress { background-color: var(--warning-fg); }
+        .status-dot.pending { background-color: var(--danger-fg); }
+        .status-dot.overdue { background-color: var(--danger-fg); }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .status-badge.completed { color: var(--success-fg); background-color: var(--success-bg); }
+        .status-badge.inprogress { color: var(--warning-fg); background-color: var(--warning-bg); }
+        .status-badge.pending { color: var(--danger-fg); background-color: var(--danger-bg); }
+        .status-badge.overdue { color: var(--danger-fg); background-color: var(--danger-bg); }
+        
+        .action-button {
+            background-color: #F3F4F6;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .action-button.primary {
+            background-color: var(--primary-blue);
+            color: var(--white);
+            border-color: var(--primary-blue);
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-top: 24px;
+            gap: 8px;
+        }
+        
+        .pagination a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+        .pagination a:hover {
+            background-color: #F3F4F6;
+        }
+        .pagination a.active {
+            background-color: var(--light-blue);
+            color: var(--primary-blue);
+            font-weight: 700;
+        }
+
+        /* --- MODAL STYLES --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 24px; border-radius: 8px; width: 90%; max-width: 500px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .modal-header h3 { font-size: 20px; }
+        .modal-header .close-button { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="tasks-container">
+        <header class="page-header">
+            <h1>Tasks</h1>
+            <button class="button-primary" id="create-task-btn">
+                <i class="fa-solid fa-plus"></i>
+                Create New Task
+            </button>
+        </header>
+
+        <div class="filters">
+            <button class="filter-button active" data-filter="all">All Tasks</button>
+            <button class="filter-button" data-filter="pending">Pending</button>
+            <button class="filter-button" data-filter="inprogress">In Progress</button>
+            <button class="filter-button" data-filter="completed">Completed</button>
+            <button class="filter-button" data-filter="overdue">Overdue</button>
+        </div>
+
+        <table class="tasks-table">
+            <thead>
+                <tr>
+                    <th>Task Name</th>
+                    <th>Status</th>
+                    <th>Deadline</th>
+                    <th>Priority</th>
+                    <th>Credits</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-status="completed">
+                    <td><div class="task-name-cell"><span class="status-dot completed"></span> Revise Project Proposal</div></td>
+                    <td><span class="status-badge completed">Completed</span></td>
+                    <td>Oct 26, 2025</td>
+                    <td>High</td>
+                    <td>12</td>
+                    <td><button class="action-button">View</button></td>
+                </tr>
+                <tr data-status="inprogress">
+                    <td><div class="task-name-cell"><span class="status-dot inprogress"></span> Client Follow-up Email</div></td>
+                    <td><span class="status-badge inprogress">In Progress</span></td>
+                    <td>Oct 28, 2025</td>
+                    <td>Medium</td>
+                    <td>5</td>
+                    <td><button class="action-button">View</button></td>
+                </tr>
+                <tr data-status="pending">
+                    <td><div class="task-name-cell"><span class="status-dot pending"></span> Research Market Trends</div></td>
+                    <td><span class="status-badge pending">Pending</span></td>
+                    <td>Nov 05, 2025</td>
+                    <td>High</td>
+                    <td>10</td>
+                    <td>
+                        <button class="action-button primary">Mark Complete</button>
+                        <button class="action-button">Edit</button>
+                    </td>
+                </tr>
+                 <tr data-status="overdue">
+                    <td><div class="task-name-cell"><span class="status-dot overdue"></span> Submit Expense Report</div></td>
+                    <td><span class="status-badge overdue">Overdue</span></td>
+                    <td>Oct 10, 2025</td>
+                    <td>Low</td>
+                    <td>2</td>
+                    <td><button class="action-button">Start</button></td>
+                </tr>
+                <tr data-status="pending">
+                    <td><div class="task-name-cell"><span class="status-dot pending"></span> Weekly Team Sync Notes</div></td>
+                    <td><span class="status-badge pending">Pending</span></td>
+                    <td>Nov 02, 2025</td>
+                    <td>Low</td>
+                    <td>3</td>
+                    <td><button class="action-button">View</button></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="pagination">
+            <a href="#">Previous</a>
+            <a href="#" class="active">1</a>
+            <a href="#">2</a>
+            <a href="#">3</a>
+            <a href="#">Next</a>
+        </div>
+    </div>
+
+    <div id="task-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create New Task</h3>
+                <button class="close-button">&times;</button>
+            </div>
+            <form id="task-form">
+                <div class="form-group">
+                    <label for="task-name">Task Name</label>
+                    <input type="text" id="task-name" placeholder="e.g., Finalize presentation" required>
+                </div>
+                <div class="form-group">
+                    <label for="task-deadline">Deadline</label>
+                    <input type="date" id="task-deadline" required>
+                </div>
+                <div class="form-group">
+                    <label for="task-priority">Priority</label>
+                    <select id="task-priority">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <button type="submit" class="button-primary">Save Task</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- MODAL LOGIC ---
+            const taskModal = document.getElementById('task-modal');
+            const createTaskBtn = document.getElementById('create-task-btn');
+            
+            createTaskBtn.addEventListener('click', () => {
+                taskModal.style.display = 'flex';
+            });
+            
+            taskModal.addEventListener('click', e => {
+                if (e.target === taskModal || e.target.classList.contains('close-button')) {
+                    taskModal.style.display = 'none';
+                }
+            });
+            
+            document.getElementById('task-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('New task created! (This is a demo)');
+                taskModal.style.display = 'none';
+            });
+
+            // --- FILTER LOGIC ---
+            const filterButtons = document.querySelectorAll('.filter-button');
+            const taskRows = document.querySelectorAll('.tasks-table tbody tr');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active button state
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    const filter = button.dataset.filter;
+
+                    taskRows.forEach(row => {
+                        const status = row.dataset.status;
+                        if (filter === 'all' || filter === status) {
+                            row.style.display = ''; // Show row
+                        } else {
+                            row.style.display = 'none'; // Hide row
+                        }
+                    });
+                });
+            });
+
+            // --- ACTION BUTTONS LOGIC ---
+            const actionButtons = document.querySelectorAll('.action-button');
+            actionButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    alert(`Action "${button.textContent}" triggered! (This is a demo)`);
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
